@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ceremonia Matcha Rosa</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@300;500;700&display=swap');
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Quicksand", sans-serif;
+      background: #fdfaf5; /* Fondo crema muy suave */
+    }
+
+    canvas { display: block; }
+
+    .ui {
+      position: absolute;
+      top: 30px;
+      width: 100%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #6d4c41; /* Marrón suave */
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #8d6e63;
+      margin-top: 8px;
+    }
+
+    .messageBox {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 85%;
+      max-width: 450px;
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      border: 1px solid rgba(255,255,255,0.5);
+      z-index: 10;
+    }
+
+    .messageText {
+      font-size: 1.1rem;
+      color: #5d4037;
+      line-height: 1.5;
+      min-height: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ui">
+    <div class="title">Matcha y un mensaje para usted</div>
+    <div class="subtitle">Toca para añadir polvo de matcha magico</div>
+  </div>
+
+  <div class="messageBox">
+    <div class="messageText" id="messageText">Prepara un momento de paz para ti... 🌿</div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const messageText = document.getElementById("messageText");
+
+    let W, H, time = 0;
+    let powder = [];
+    let steam = [];
+    let bubbles = [];
+    let strength = 0; 
+    let msgIndex = 0;
+
+    const messages = [
+      "Cada sorbo es un nuevo comienzo 🌿",
+      "Eres la calma en medio del ruido ✨",
+      "Tu energía ilumina como el sol de la mañana 🍵",
+      "Respira... este momento es solo tuyo 🌸",
+      "Eres fuerte, natural y auténtica 💚",
+      "Deja que el mundo espere un poco 😌",
+      "Tu presencia es un bálsamo para el alma 💫",
+      "Su chat es de las mejores cosas que alegran el dia.",
+            "Que estas flores iluminen su día joven.",
+            "Un detalle amarillo para un corazón de oro.",
+            "Cada clic es un pensamiento positivo para ti.",
+            "Usted haces que el mundo florezca.",
+            "Cuidaré este jardín tanto como nuestra amistad.",
+            "Brillas con luz propia.",
+            "Tu sonrisa es el sol de estas flores.",
+            "Eres magia en un mundo ordinario.",
+            "Florecer requiere tiempo, y usted es hermosa.",
+            "Gracias por ser usted, especial, atenta y inteligente.",
+            "Tu luz es capaz de iluminar el día más oscuro.",
+            "Hoy es un buen día para ser feliz.",
+            "Nunca dejes de brillar, el mundo te necesita.",
+            "Eres más fuerte de lo que crees.",
+            "La vida es mejor con personas como usted cerca.",
+            "Un pequeño detalle para un gran corazón.",
+            "Usted es pura inspiración.",
+            "Cada pétalo guarda un deseo para ti.",
+            "Donde pones el ojo, pones alegría.",
+            "Eres la razón de muchas sonrisas hoy.",
+            "Sigue creciendo, el cielo es el límite.",
+            "Tu energía es contagiosa y brillante.",
+            "Eres única, inteligente y atenta y eso es tu superpoder.",
+            "Que nunca te falten flores en el camino.",
+            "Eres paz en medio de cualquier tormenta.",
+            "Mereces todo lo bueno que te pase.",
+            "Gracias por existir y ser tan especial.",
+            "Tu amistad es un tesoro invaluable.",
+            "Eres el girasol más lindo de este jardín.",
+            "Que la felicidad te encuentre hoy y siempre.",
+            "Un jardín eterno para una persona inolvidable.",
+            "Que la música de hoy sea tu risa.",
+            "Brillas, Karina, con una fuerza que solo es reconocible en muy pocas personas.",
+            "Su gusto musical es increible y me gustaria seguir conociendolo.",
+            "Es atenta con sus seres queridos y eso es un don que vino del cielo",
+            "Dios se encargo de darle las mejores cualidades a las mejores personas y usted fue una de ellas",
+            "Espero que no se moleste, pero pues habia que darle flores amarilas",
+            "Cada que usted sonrie es una alegria mas en la vida de la gente que la rodea",
+            "De hecho, usted es de las personas que valen todo para tener cerca",
+            "Gracias a Dios pude conocerla mejor y me equivoque con lo que dije que parecia que no le caia bien la gente",
+            "Me sorprende cada dia mas lo buena que es con las personas que tiene cerca.",
+            "Todas los dias su playlist me motiva en el gym, gracias por eso",
+            "Gracias por ser como es, porfa nunca cambie.",
+            "Todos los dias se le extrana, un poco mas que ayer pero un poco menos que manana",
+            "Se merece lo mejor siempre, por lo magnifica persona que es usted joven.",
+    ];
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W;
+      canvas.height = H;
+    }
+
+    class Particle {
+      constructor(x, y) {
+        this.x = x + (Math.random() - 0.5) * 50;
+        this.y = -20;
+        this.size = Math.random() * 2 + 1;
+        this.vy = Math.random() * 3 + 2;
+        this.vx = (Math.random() - 0.5) * 0.8;
+        // Verde matcha vibrante
+        this.color = `rgba(100, 180, 50, ${Math.random() * 0.5 + 0.5})`;
+        this.life = 1;
+      }
+      update(cupY) {
+        this.y += this.vy;
+        this.x += this.vx;
+        if (this.y > cupY - 20) this.life = 0;
+      }
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    class Steam {
+      constructor(x, y) {
+        this.x = x + (Math.random() - 0.5) * 100;
+        this.y = y;
+        this.size = 20 + Math.random() * 20;
+        this.life = 1;
+        this.speed = 0.5 + Math.random();
+      }
+      update() {
+        this.y -= this.speed;
+        this.life -= 0.01;
+        this.x += Math.sin(this.y * 0.05) * 0.5;
+      }
+      draw() {
+        ctx.fillStyle = `rgba(255, 255, 255, ${this.life * 0.2})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    class Bubble {
+      constructor(x, y, isStatic = false) {
+        this.x = x;
+        this.y = y;
+        this.size = 3 + Math.random() * 5;
+        this.vx = (Math.random() - 0.5) * 1;
+        this.vy = -0.5 - Math.random();
+        this.life = isStatic ? 1 : (0.5 + Math.random() * 0.5);
+        this.isStatic = isStatic;
+      }
+      update() {
+        if (!this.isStatic) {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.life -= 0.01;
+        }
+      }
+      draw(strengthFactor) {
+        ctx.fillStyle = `rgba(163, 230, 53, ${this.life * (0.3 + strengthFactor * 0.4)})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawElegantChawan(x, y) {
+      // Sombra base suave
+      ctx.fillStyle = "rgba(0,0,0,0.03)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 105, 150, 25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // --- CUERPO DE LA TAZA (Forma Orgánica Refinada) ---
+      const baseGrad = ctx.createLinearGradient(x - 100, y - 50, x + 100, y + 150);
+      baseGrad.addColorStop(0, "#fbcbc9"); // Rosa cuarzo claro
+      baseGrad.addColorStop(0.6, "#f8bbd0"); // Rosa medio
+      baseGrad.addColorStop(1, "#f48fb1");   // Rosa más profundo en la base
+
+      ctx.fillStyle = baseGrad;
+      ctx.beginPath();
+      ctx.moveTo(x - 130, y - 30); // Borde izquierdo
+      ctx.bezierCurveTo(x - 140, y + 80, x - 100, y + 130, x - 70, y + 140); // Curva izquierda inferior
+      ctx.lineTo(x + 70, y + 140); // Base recta (Wabi-sabi)
+      ctx.bezierCurveTo(x + 100, y + 130, x + 140, y + 80, x + 130, y - 30); // Curva derecha superior
+      ctx.quadraticCurveTo(x, y - 50, x - 130, y - 30); // Borde superior irregular
+      ctx.fill();
+
+      // --- DETALLES DE CERÁMICA (Esmalte) ---
+      // Moteado sutil
+      ctx.fillStyle = "rgba(109, 76, 65, 0.05)";
+      for(let i=0; i<40; i++) {
+          let px = x + (Math.random()-0.5)*220;
+          let py = y + (Math.random()-0.5)*120 + 40;
+          ctx.beginPath();
+          ctx.arc(px, py, 1, 0, Math.PI*2);
+          ctx.fill();
+      }
+
+      // Brillo del esmalte
+      const shineGrad = ctx.createLinearGradient(x - 50, y, x + 50, y + 100);
+      shineGrad.addColorStop(0, "rgba(255,255,255,0.2)");
+      shineGrad.addColorStop(0.5, "rgba(255,255,255,0)");
+      ctx.fillStyle = shineGrad;
+      ctx.beginPath();
+      ctx.ellipse(x - 60, y + 40, 20, 60, Math.PI/10, 0, Math.PI*2);
+      ctx.fill();
+
+      // --- EL TÉ MATCHA (Líquido) ---
+      const teaY = y - 15;
+      const greenIntensity = Math.min(100 + strength * 15, 190);
+      ctx.fillStyle = `rgb(30, ${greenIntensity}, 20)`;
+      ctx.beginPath();
+      ctx.ellipse(x, teaY, 120, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // --- CREMA ESTÁTICA (La base de espuma) ---
+      const strengthFactor = Math.min(strength / 15, 1);
+      
+      if (strength > 0 && bubbles.length === 0) {
+        for(let i=0; i<60; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.random() * 105;
+          const bx = x + Math.cos(angle) * dist;
+          const by = teaY + Math.sin(angle) * (dist * 0.25);
+          bubbles.push(new Bubble(bx, by, true));
+        }
+      }
+      
+      bubbles.forEach(b => b.draw(strengthFactor));
+    }
+
+    function addMatcha(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      
+      // Generar cascada de polvo
+      for(let i=0; i<25; i++) {
+        powder.push(new Particle(clientX, 0));
+      }
+
+      strength++;
+      
+      // Añadir burbujas temporales por el "batido"
+      const cupX = W/2;
+      const teaY = H/2 + 50 - 15;
+      for(let i=0; i<5; i++) {
+        bubbles.push(new Bubble(cupX + (Math.random()-0.5)*100, teaY + (Math.random()-0.5)*15, false));
+      }
+
+      // Cambio de mensaje con suavidad
+      messageText.style.filter = "blur(5px)";
+      messageText.style.opacity = "0";
+      
+      setTimeout(() => {
+        messageText.textContent = messages[msgIndex];
+        msgIndex = (msgIndex + 1) % messages.length;
+        messageText.style.filter = "blur(0)";
+        messageText.style.opacity = "1";
+      }, 300);
+    }
+
+    function animate(t) {
+      time = t;
+      ctx.clearRect(0, 0, W, H);
+      
+      const cupX = W / 2;
+      const cupY = H / 2 + 50;
+
+      // Dibujar Taza y contenido
+      drawElegantChawan(cupX, cupY);
+
+      // Vapor
+      if (Math.random() > 0.92) steam.push(new Steam(cupX, cupY - 50));
+      steam.forEach((s, i) => {
+        s.update();
+        s.draw();
+        if (s.life <= 0) steam.splice(i, 1);
+      });
+
+      // Polvo cayendo
+      powder.forEach((p, i) => {
+        p.update(cupY);
+        p.draw();
+        if (p.life <= 0) powder.splice(i, 1);
+      });
+
+      // Burbujas dinámicas (eliminar las que mueren)
+      for(let i = bubbles.length - 1; i >= 0; i--) {
+        if(!bubbles[i].isStatic) {
+          bubbles[i].update();
+          bubbles[i].draw(Math.min(strength / 15, 1));
+          if(bubbles[i].life <= 0) bubbles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("mousedown", addMatcha);
+    window.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      addMatcha(e);
+    });
+
+    resize();
+    animate(0);
+  </script>
+</body>
+</html>
